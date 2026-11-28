@@ -295,10 +295,11 @@ render_mode unshaded, blend_add, depth_draw_never, cull_disabled, fog_disabled, 
 uniform vec4 col : source_color = vec4(1.0);
 void fragment() {
 	float d = length(UV - 0.5) * 2.0;
-	float ring = smoothstep(0.58, 0.68, d) * (1.0 - smoothstep(0.86, 0.97, d));
-	float pulse = 0.8 + 0.2 * sin(TIME * 4.0);
-	ALBEDO = col.rgb * 1.6;
-	ALPHA = clamp(ring * col.a * pulse + (1.0 - smoothstep(0.0, 0.62, d)) * 0.18 * col.a, 0.0, 1.0);
+	float ring = smoothstep(0.6, 0.7, d) * (1.0 - smoothstep(0.84, 0.95, d));
+	float pulse = 0.9 + 0.1 * sin(TIME * 3.0);
+	// Kept faint (Pete, 2026-11-28): a quiet hint under you, not a spotlight.
+	ALBEDO = col.rgb;
+	ALPHA = clamp(ring * col.a * pulse * 0.42 + (1.0 - smoothstep(0.0, 0.62, d)) * 0.05 * col.a, 0.0, 1.0);
 }
 """
 
@@ -370,14 +371,17 @@ func _place_marker() -> void:
 		return
 	var on := alive and visible
 	_ring.visible = on
-	_arrow.visible = on
+	# The YOU tag and arrow only show during the round countdown; once play
+	# starts the faint floor ring is enough (Pete, 2026-11-28).
+	var intro: bool = game != null and game.phase == "intro"
+	_arrow.visible = on and intro
 	var tag := get_node_or_null("YouTag") as Label3D
 	var bob := sin(Time.get_ticks_msec() * 0.006) * 0.08
 	var p := global_position
 	_ring.global_transform = Transform3D(Basis(), p + Vector3(0, 0.03, 0))
 	_arrow.global_transform = Transform3D(Basis(), p + Vector3(0, TARGET_HEIGHT + 0.42 + bob, -0.1))
 	if tag:
-		tag.visible = on
+		tag.visible = on and intro
 		# In the top two rows the tag would sit on the timer pill: put it at
 		# your feet instead (the arrow stays overhead).
 		var top := p.z < -(Cfg.ROWS * 0.5 - 2.6)

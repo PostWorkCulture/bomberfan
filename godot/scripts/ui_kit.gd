@@ -268,10 +268,21 @@ static func portrait(host: Node, char_id: String, col: Color, px: int, full := f
 		cam.position = Vector3(0.0, 0.95, 3.6)
 		cam.look_at(Vector3(0, 0.72, 0), Vector3.UP)
 	else:
-		cam.fov = 32.0
-		var head: float = sc.HEIGHT * 0.72
-		cam.position = Vector3(0.0, head + 0.14, 1.5)
-		cam.look_at(Vector3(0, head - 0.02, 0), Vector3.UP)
+		# Framed from the fighter's own box (turned to face the camera), not a
+		# fixed head height: the bots are all different shapes, so a fixed
+		# camera cut some off and lost others in the tile. Each portrait shows
+		# the fighter from the top down to about the knees, the top of the
+		# head at the same place. Sized by height only: Razor's box is his
+		# arms-out rest pose, far wider than he looks.
+		var b: AABB = sc.transform * sc.bounds
+		var top := b.end.y
+		var bottom := b.position.y + b.size.y * 0.3
+		var span := (top - bottom) * 1.12
+		cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+		cam.size = span
+		var cy := top + span * 0.06 - span * 0.5
+		cam.position = Vector3(b.get_center().x, cy + 0.35, b.end.z + 3.0)
+		cam.look_at(Vector3(b.get_center().x, cy, 0.0), Vector3.UP)
 	stage_lights(vp, col)
 	return vp.get_texture()
 

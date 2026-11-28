@@ -2,7 +2,7 @@ extends CanvasLayer
 ## The front end (2026-11-27): title, main menu, options, how to play, the
 ## character select and the VS screen, over a live bots-only match (attract
 ## mode) that game.gd runs behind it. 90s arcade structure (PRESS START, a
-## 3x3 select grid with a 1P cursor and a countdown, a VS slam), modern
+## 3x3 select grid with a 1P cursor, a VS slam), modern
 ## finish: shader backdrops, 3D turntable, springy motion, glows.
 ##
 ## Keyboard, gamepad, mouse and touch all work: buttons take focus, the grid
@@ -24,7 +24,6 @@ const BLURBS := {
 	"arcade": "Insert coin to lose.",
 	"tick": "Your time is up.",
 }
-const SELECT_SECONDS := 30
 
 var game = null
 var _root: Control
@@ -37,8 +36,6 @@ var _busy := false
 var _sel_i := 0
 var _sel_tiles: Array = []
 var _sel_locked := false
-var _sel_time := 0.0
-var _sel_time_lab: Label
 var _sel_name: Label
 var _sel_blurb: Label
 var _sel_plate: PanelContainer
@@ -181,17 +178,6 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	if _screen == "select" and not _sel_locked and _sel_time_lab != null and not _busy:
-		var before := ceili(_sel_time)
-		_sel_time -= delta
-		var n := maxi(0, ceili(_sel_time))
-		_sel_time_lab.text = "%02d" % n
-		if n != before and n <= 5:
-			UI.pop(_sel_time_lab, 1.35)
-			UI.play("ui_move")
-			_sel_time_lab.label_settings.font_color = UI.RED
-		if _sel_time <= 0.0:
-			_lock_in()
 	if _vs_t >= 0.0:
 		_vs_t += delta
 		if _vs_t >= 3.6:
@@ -574,7 +560,6 @@ func _build_select(s: Control) -> void:
 	var roster := _roster()
 	_sel_locked = false
 	_sel_tiles.clear()
-	_sel_time = SELECT_SECONDS
 	_sel_i = 0
 	for k in roster.size():
 		if roster[k]["id"] == Settings.fighter:
@@ -596,18 +581,6 @@ func _build_select(s: Control) -> void:
 	one.add_child(UI.label("1P", UI.PIXEL, 22, Color(1, 1, 1), 6))
 	one.position = Vector2(34, 30)
 	s.add_child(one)
-	var tbox := VBoxContainer.new()
-	tbox.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	tbox.position = Vector2(-150, 18)
-	tbox.add_theme_constant_override("separation", 4)
-	s.add_child(tbox)
-	var tl := UI.label("TIME", UI.PIXEL, 14, UI.YELLOW, 4)
-	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tbox.add_child(tl)
-	_sel_time_lab = UI.label("%02d" % SELECT_SECONDS, UI.PIXEL, 40, Color(1, 1, 1), 8, Color(0.1, 0.02, 0.1), Vector2(0, 4))
-	_sel_time_lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_sel_time_lab.custom_minimum_size = Vector2(110, 0)
-	tbox.add_child(_sel_time_lab)
 
 	# Left: the hovered fighter on a turntable in front of a light burst
 	_sel_burst = UI.burst(col0, 18.0)

@@ -57,7 +57,10 @@ func save() -> void:
 	c.save(PATH)
 
 
-## Music and SFX buses, created on first use, at the saved levels.
+## Music and SFX buses at the saved levels. The buses themselves come from
+## default_bus_layout.tres: on the web, adding a bus at runtime cuts the
+## sample-playback buses off from the speakers and the game goes silent
+## (2026-11-28). ensure_bus is only a fallback.
 func apply_audio() -> void:
 	_set_bus("Music", music)
 	_set_bus("SFX", sfx)

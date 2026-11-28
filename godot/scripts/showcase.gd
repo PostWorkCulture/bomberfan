@@ -68,6 +68,12 @@ func _normalise() -> void:
 	var s := HEIGHT / box.size.y
 	model.scale = Vector3.ONE * s
 	model.position = Vector3(-(box.position.x + box.size.x * 0.5) * s, -box.position.y * s, -(box.position.z + box.size.z * 0.5) * s)
+	bounds = model.transform * box
+
+
+## The model's box in this node's space after normalising (feet at y 0, centred
+## on x/z). Portraits frame from it, so every fighter fills its tile the same way.
+var bounds := AABB(Vector3(-0.5, 0.0, -0.5), Vector3(1.0, HEIGHT, 1.0))
 
 
 func _play(key: String) -> void:

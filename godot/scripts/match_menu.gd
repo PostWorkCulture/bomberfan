@@ -16,6 +16,12 @@ func setup(g) -> void:
 	layer = 30
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	UI.sound = func(n: String): game.audio.ui(n)
+	# One root for everything, scaled up on upright phones (UI.fit_overlay).
+	_root = Control.new()
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_root)
+	_fit()
+	get_viewport().size_changed.connect(_fit)
 	if DisplayServer.is_touchscreen_available():
 		_touch_btn = Button.new()
 		_touch_btn.text = "II"
@@ -26,12 +32,31 @@ func setup(g) -> void:
 		_touch_btn.add_theme_stylebox_override("pressed", UI.box(UI.PINK, 30, Color(1, 1, 1), 2))
 		_touch_btn.add_theme_stylebox_override("hover", UI.box(Color(0.05, 0.03, 0.1, 0.7), 30, Color(1, 1, 1, 0.6), 2))
 		_touch_btn.custom_minimum_size = Vector2(60, 60)
-		_touch_btn.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-		_touch_btn.position = Vector2(150, 12)
+		_root.add_child(_touch_btn)
+		_place_pause()
 		_touch_btn.pressed.connect(func():
 			if mode == "":
 				open_pause())
-		add_child(_touch_btn)
+
+
+var _root: Control
+
+
+func _fit() -> void:
+	UI.fit_overlay(self, _root, 680.0)
+	_place_pause()
+
+
+## The touch pause button: beside the timer pill on a landscape screen; on an
+## upright phone the player cards fill the top, so it sits at the bottom
+## centre, between the thumbstick and BOMB.
+func _place_pause() -> void:
+	if _touch_btn == null:
+		return
+	if _root.size.y > _root.size.x:
+		_touch_btn.position = Vector2(_root.size.x * 0.5 - 30, _root.size.y - 96)
+	else:
+		_touch_btn.position = Vector2(_root.size.x * 0.5 + 90, 12)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -124,8 +149,8 @@ func _close() -> void:
 func _build_panel(title: String, accent: Color, w: float) -> VBoxContainer:
 	_close()
 	var root := Control.new()
+	_root.add_child(root)
 	UI.full_rect(root)
-	add_child(root)
 	_panel = root
 	var dim := ColorRect.new()
 	dim.color = Color(0.03, 0.01, 0.08, 0.62)

@@ -637,6 +637,50 @@ func _build_forest() -> void:
 	level_root.add_child(Art.multimesh(Art.toadstool_mesh(), xf["toad"], [], false))
 	level_root.add_child(Art.multimesh(Art.grass_tuft_mesh(), xf["tuft"], [], false))
 	level_root.add_child(Art.multimesh(Art.fallen_log_mesh(), xf["log"]))
+	_build_forest_near(placed)
+
+
+## The woods below the arena. Only an upright phone sees them (2026-11-30;
+## it was bare forest floor). Their own RNG and multimeshes, so the landscape
+## layout is unchanged and landscape culls all of it. Trees start 3 m out so
+## none covers the near wall row.
+func _build_forest_near(placed: Array) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 4343
+	var hx := Cfg.COLS * 0.5
+	var hz := Cfg.ROWS * 0.5
+	# kind: [count, nearest distance beyond the near wall, spacing, mesh]
+	var kinds := {
+		"pine": [16, 3.2, 1.2, Art.pine_mesh()], "broad": [6, 3.6, 1.7, Art.broadleaf_mesh(1)],
+		"bush": [16, 0.9, 0.8, Art.bush_mesh()], "rock": [9, 0.7, 0.7, Art.rock_mesh(1)],
+		"toad": [12, 0.6, 0.45, Art.toadstool_mesh()], "tuft": [170, 0.5, 0.22, Art.grass_tuft_mesh()],
+		"log": [2, 2.2, 2.6, Art.fallen_log_mesh()],
+	}
+	for kind in kinds:
+		var spec: Array = kinds[kind]
+		var xs: Array = []
+		var cs: Array = []
+		var tries := 0
+		while xs.size() < spec[0] and tries < spec[0] * 60:
+			tries += 1
+			var p := Vector2(r.randf_range(-hx - 3.0, hx + 3.0), r.randf_range(hz + spec[1], hz + 11.0))
+			var ok := true
+			for q in placed:
+				var d := p.distance_to(q[0])
+				if d < (0.35 if kind == "tuft" else maxf(spec[2], q[1])):
+					ok = false
+					break
+			if not ok:
+				continue
+			if kind != "tuft":
+				placed.append([p, spec[2], kind])
+			var s := r.randf_range(0.85, 1.55) if kind == "pine" else r.randf_range(0.8, 1.3)
+			xs.append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * s), Vector3(p.x, GROUND_Y, p.y)))
+			var tint := r.randf_range(0.82, 1.12)
+			cs.append(Color(tint, tint * r.randf_range(0.95, 1.05), tint * 0.95))
+		# No shadows: the low sun would throw them across the board.
+		var tinted: bool = kind == "pine" or kind == "broad" or kind == "bush"
+		level_root.add_child(Art.multimesh(spec[3], xs, cs if tinted else [], false))
 
 
 # ---- Levels ---------------------------------------------------------------------

@@ -391,6 +391,65 @@ static func _haunted(root: Node3D) -> void:
 	var mm := Art.multimesh(q, mx, [], false)
 	mm.material_override = mist
 	root.add_child(mm)
+	_haunted_near(root, placed, q, mist)
+
+
+## The graveyard below the arena. Only an upright phone sees it (2026-11-30;
+## it was bare ground). Its own RNG and multimeshes, so the landscape layout
+## is unchanged and landscape culls all of it. Trees start 3.5 m out so
+## none covers the near wall row.
+static func _haunted_near(root: Node3D, placed: Array, mist_q: Mesh, mist: Material) -> void:
+	var P := load("res://scripts/level_props.gd")
+	var r := RandomNumberGenerator.new()
+	r.seed = 31
+	_mm(root, _cached("deadtree0", func(): return _dead_tree(0)), _scatter_near(r, 3, 3.5, 2.4, placed), r, GROUND_Y, 0.9, 1.3)
+	_mm(root, _cached("deadtree1", func(): return _dead_tree(1)), _scatter_near(r, 3, 3.5, 2.4, placed), r, GROUND_Y, 0.9, 1.3)
+	# Graves in rough rows, leaning a little, fronts to the camera (turned
+	# away, only their unlit backs showed). A path runs up the middle.
+	var graves: Array = []
+	var hz := Cfg.ROWS * 0.5
+	for row in 3:
+		var gz := hz + 2.0 + row * 1.5
+		var gx := -8.6 + r.randf_range(-0.3, 0.3)
+		while gx < 8.8:
+			if absf(gx) > 1.3 and r.randf() > 0.25:
+				var b := Basis(Vector3.UP, r.randf_range(-0.15, 0.15)).rotated(Vector3.RIGHT, r.randf_range(-0.08, 0.08))
+				graves.append(Transform3D(b.scaled(Vector3.ONE * r.randf_range(0.8, 1.05)), Vector3(gx, GROUND_Y, gz + r.randf_range(-0.2, 0.2))))
+			gx += r.randf_range(1.0, 1.4)
+	root.add_child(Art.multimesh(P.gravestone_mesh(), graves))
+	for pt in _scatter_near(r, 4, 1.2, 1.4, placed):
+		var n: Node3D = P.make("pumpkin")
+		n.position = Vector3(pt.x, GROUND_Y, pt.y)
+		n.rotation.y = r.randf_range(-0.5, 0.5)
+		root.add_child(n)
+	var mx: Array = []
+	for pt in _scatter_near(r, 6, 1.0, 2.6, placed):
+		mx.append(Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3(pt.x, GROUND_Y + 0.15, pt.y)))
+	var mm := Art.multimesh(mist_q, mx, [], false)
+	mm.material_override = mist
+	root.add_child(mm)
+
+
+## Points on the camera side of the arena, from `z_min` beyond the near wall
+## out to 11 m, within 3 m of the arena's sides. Only an upright phone sees
+## this strip (the landscape view ends about a metre past the wall).
+static func _scatter_near(r: RandomNumberGenerator, count: int, z_min: float, spacing: float, placed: Array) -> Array:
+	var out: Array = []
+	var hx := Cfg.COLS * 0.5
+	var hz := Cfg.ROWS * 0.5
+	var tries := 0
+	while out.size() < count and tries < count * 80:
+		tries += 1
+		var p := Vector2(r.randf_range(-hx - 3.0, hx + 3.0), r.randf_range(hz + z_min, hz + 11.0))
+		var ok := true
+		for q in placed:
+			if p.distance_to(q[0]) < maxf(spacing, q[1]):
+				ok = false
+				break
+		if ok:
+			placed.append([p, spacing])
+			out.append(p)
+	return out
 
 
 static func _dead_tree(v: int) -> Mesh:

@@ -200,7 +200,13 @@ Newest first. One dated heading per day; bullets say what changed, why, and wher
   - walkway lines and an aisle to the door.
 
   Below the arena there is now a loading bay: a dark painted area with marked pallet spaces and a few pallets and drums. Everything there is under 1.4 m, so nothing covers the near wall row. No black-and-yellow stripes were used, as those are kept for danger. Landscape (1280×720) looks the same as before. Upright draw calls went from 252 to 288, still inside the AAA review's 259–319 range. File: `level_scenery.gd` (`_factory`, `_factory_far`, `_factory_near`).
-  - **Same gap elsewhere:** upright, the ground below the arena is still bare on Forest and Haunted House. Beach is fine because the sea fills it.
+  - **Same gap elsewhere:** upright, the ground below the arena was still bare on Forest and Haunted House. Beach is fine because the sea fills it. Fixed the same day, see below.
+- **Forest and Haunted House filled below the arena for upright phones** (Pete: go ahead with follow-up fixes without asking).
+  - **Forest:** the woods now carry on below the arena: 16 pines, 6 broadleaf trees, bushes, rocks, toadstools, grass tufts and 2 fallen logs.
+  - **Haunted House:** a graveyard below the arena: three rough rows of graves with a path up the middle, 2 candelabras either side of the path with warm pools, a dimmer pool further out, pumpkins, 6 dead trees, mist and wisps.
+  - **How it's built:** each arena's new scenery has its own random seed and its own groups (multimeshes), so the landscape layout is unchanged and the landscape view skips drawing it. Trees start 3 m or more past the near wall, so none covers the board. None of it casts shadows, because Forest's low sun would throw them across the board.
+  - **Checked:** at 390×844 and 1280×720. Draw calls: 254–262 upright, 268–275 sideways.
+  - **Files:** `game.gd` (`_build_forest_near`), `level_scenery.gd` (`_haunted_near`, `_scatter_near`), `ambient.gd` (graveyard candles and wisps).
 
 ### 2026-11-28
 - **Snap recoloured white → magenta** (`Color(1.0, 0.24, 0.86)`, a camera's record light). Pete chose this over a dark outline or changing the pale bombs. Why: AAA review round 12 noted that Snap's white body was close to white bombs on Factory. On the dark arenas the outline and rim fill take the HUD colour, so Snap and the pale bombs were the two whitest things on the board. Lime was ruled out because Forest counts as a dark arena and the line would vanish on the grass. Checked on Factory and Haunted House with Gumball and Arcade in the cast: Snap no longer reads as a bomb. Snap and Gumball are now both in the pink family, but their shapes differ (box vs sphere); watch this in play. File: `godot/scripts/game.gd` (`ROSTER`).

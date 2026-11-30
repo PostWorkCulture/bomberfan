@@ -365,6 +365,17 @@ func _haunted() -> void:
 		add_child(mi)
 		_pool(Vector3(c.x, GROUND_Y + 0.02, c.y), Color(1.0, 0.6, 0.28, 0.5), 4.2, true)
 		_pool(Vector3(c.x, 1.06, c.y + (0.0 if absf(c.y) < 1.0 else -signf(c.y) * 0.35)), Color(1.0, 0.6, 0.28, 0.28), 2.6, true)
+	# The graveyard below the arena (seen on an upright phone): candelabras
+	# either side of the path, a dimmer pool further out, and wisps.
+	var nz := Cfg.ROWS * 0.5
+	for c in [Vector2(-1.0, nz + 2.7), Vector2(1.0, nz + 2.7)]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = cand
+		mi.position = Vector3(c.x, GROUND_Y, c.y)
+		add_child(mi)
+		_pool(Vector3(c.x * 3.0, GROUND_Y + 0.02, c.y + 0.6), Color(1.0, 0.6, 0.28, 0.42), 5.0, true)
+	_pool(Vector3(0.0, GROUND_Y + 0.02, nz + 7.5), Color(1.0, 0.6, 0.28, 0.26), 5.5, true)
+	_motes(Color(0.55, 1.0, 0.7, 0.8), 8, Vector3(7.0, 0.6, 3.0), Vector3(0.0, 0.4, nz + 5.5), 0.16, 0.04, 5.0)
 
 
 func _factory() -> void:

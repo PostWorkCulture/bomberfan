@@ -1306,9 +1306,37 @@ func _show_msg(text: String, secs: float) -> void:
 
 # ---- Simulation -------------------------------------------------------------------
 
+## Fit the arena to the screen. Landscape keeps the tuned 30° vertical view.
+## Once the screen is too narrow to show FIT_WIDTH world units across at the
+## arena (an upright phone), the view is fitted to the width instead, and the
+## camera drops a little so the arena sits above centre, leaving the lower
+## part of the screen for thumbs (2026-11-30, portrait play).
+const FIT_WIDTH := 17.5
+const CAM_FOV := 30.0
+
+
+func _fit_camera() -> void:
+	if camera == null:
+		return
+	var vs := get_viewport().get_visible_rect().size
+	var aspect := vs.x / maxf(vs.y, 1.0)
+	var d := (CAM_POS - CAM_TARGET).length()
+	var half_w := d * tan(deg_to_rad(CAM_FOV * 0.5)) * aspect
+	if half_w * 2.0 >= FIT_WIDTH:
+		camera.keep_aspect = Camera3D.KEEP_HEIGHT
+		camera.fov = CAM_FOV
+		camera.v_offset = 0.0
+		return
+	var t := FIT_WIDTH * 0.5 / d
+	camera.keep_aspect = Camera3D.KEEP_WIDTH
+	camera.fov = rad_to_deg(2.0 * atan(t))
+	camera.v_offset = 0.0 if menu_mode else -0.09 * (2.0 * d * t / aspect)
+
+
 func _process(delta: float) -> void:
 	if smoke:
 		return
+	_fit_camera()
 	_time += delta
 	if menu_mode:
 		pass   # the front end owns the keys; the match behind plays itself

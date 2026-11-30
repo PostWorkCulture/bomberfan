@@ -9,6 +9,7 @@ const PANEL_BG := Color(0.05, 0.06, 0.09, 0.78)
 const TINTS := {"bomb": Color(0.35, 0.6, 1.0), "fire": Color(1.0, 0.55, 0.2), "speed": Color(0.3, 0.9, 0.45), "shield": Color(0.62, 0.45, 1.0), "kick": Color(1.0, 0.36, 0.7)}
 const Cfg := preload("res://scripts/config.gd")
 const Art := preload("res://scripts/art.gd")
+const UIKit := preload("res://scripts/ui_kit.gd")
 static var _icons := {}   # pick-up id -> texture of its 3D model, rendered once
 
 var game = null
@@ -125,6 +126,23 @@ func setup(g, fighters: Array, wins_needed: int, show_hint: bool) -> void:
 		h.text = "  MOVE  WASD / ARROWS / STICK      BOMB  SPACE / A  "
 		hint_bar.add_child(h)
 		hint_bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	# Everything above hangs off one root, so on an upright phone the whole HUD
+	# can be drawn on a narrower canvas and scaled up (UI.fit_overlay).
+	_root = Control.new()
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for c in get_children():
+		remove_child(c)
+		_root.add_child(c)
+	add_child(_root)
+	_fit()
+	get_viewport().size_changed.connect(_fit)
+
+
+var _root: Control
+
+
+func _fit() -> void:
+	UIKit.fit_overlay(self, _root)
 
 
 func _build_time_pill() -> PanelContainer:

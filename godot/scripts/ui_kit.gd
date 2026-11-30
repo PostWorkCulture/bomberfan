@@ -65,6 +65,27 @@ static func box(bg: Color, radius := 12, border := Color(0, 0, 0, 0), bw := 0, s
 	return sb
 
 
+## How much to enlarge an overlay (match HUD, pause and results) on this
+## screen. 1 on a landscape screen; on an upright phone the 1280-wide canvas
+## is shrunk to the phone's width, so overlays are drawn on a 900-wide canvas
+## (two player cards and the timer pill side by side) scaled up to fill it
+## (2026-11-30, portrait play).
+## Menus over the match (pause, results) use a narrower 680 canvas, so their
+## buttons come out bigger.
+static func overlay_scale(vs: Vector2, design_w := 900.0) -> float:
+	return maxf(1.0, minf(vs.x / design_w, vs.y / 720.0))
+
+
+## Lay a CanvasLayer's single root control out for overlay_scale: the layer
+## scales by k, the root covers the screen in the layer's own units.
+static func fit_overlay(layer: CanvasLayer, root: Control, design_w := 900.0) -> void:
+	var vs := layer.get_viewport().get_visible_rect().size
+	var k := overlay_scale(vs, design_w)
+	layer.scale = Vector2(k, k)
+	root.position = Vector2.ZERO
+	root.size = vs / k
+
+
 ## A big arcade button: skewed, a darker lip along the bottom so it looks
 ## raised, white border and a coloured glow when focused. Focus follows the
 ## mouse, so keyboard, pad and pointer all drive the same highlight.

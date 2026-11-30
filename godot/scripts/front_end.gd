@@ -71,6 +71,7 @@ func setup(g, start_screen := "title") -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
 	show_screen(start_screen)
+	get_viewport().size_changed.connect(_on_resize)   # phone turned: relayout the main menu
 	# `-- --flow`: click through title, menu, select and VS into a match by
 	# itself (a check that the hand-off and scene reload work).
 	if "--flow" in OS.get_cmdline_user_args():
@@ -127,7 +128,7 @@ func show_screen(screen_name: String) -> void:
 			_set_dim(0.0, 1.05)
 			_build_title(s)
 		"main":
-			_set_dim(1.0, 0.35)
+			_set_dim(1.0 if _menu_shape() == "wide" else 0.0, 0.35 if _menu_shape() == "wide" else 0.9)
 			_build_main(s)
 		"options":
 			_set_dim(0.0, 1.5)
@@ -262,7 +263,36 @@ func _press_start() -> void:
 
 # ---- Main menu -----------------------------------------------------------------------
 
+## Phones and narrow windows: the wide layout pins the menu to the top-left,
+## and on a portrait phone the 1280-wide canvas is scaled down to the screen's
+## width, so the buttons came out tiny in the corner (Pete, 2026-11-30).
+func _compact() -> bool:
+	var vs := get_viewport().get_visible_rect().size
+	return DisplayServer.is_touchscreen_available() or vs.x / maxf(vs.y, 1.0) < 1.25
+
+
+var _main_shape := ""   # "wide", "tall" or "flat": rebuild the main menu when it changes
+
+
+func _on_resize() -> void:
+	if _screen != "main" or _busy:
+		return
+	if _menu_shape() != _main_shape:
+		show_screen("main")
+
+
+func _menu_shape() -> String:
+	if not _compact():
+		return "wide"
+	var vs := get_viewport().get_visible_rect().size
+	return "tall" if vs.y >= vs.x else "flat"
+
+
 func _build_main(s: Control) -> void:
+	_main_shape = _menu_shape()
+	if _main_shape != "wide":
+		_build_main_compact(s, _main_shape == "tall")
+		return
 	var head := HBoxContainer.new()
 	head.position = Vector2(70, 46)
 	head.add_theme_constant_override("separation", 16)
@@ -311,6 +341,68 @@ func _build_main(s: Control) -> void:
 	summary.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	summary.position = Vector2(100, -52)
 	s.add_child(summary)
+
+
+## The main menu for phones: logo, wordmark and big buttons in one centred
+## column, sized from the screen so the buttons fill most of its width.
+## Upright phones get the emblem on top; sideways phones drop it so the
+## buttons can stay big in the short height.
+func _build_main_compact(s: Control, tall: bool) -> void:
+	var vs := get_viewport().get_visible_rect().size
+	# Column height is about 1.3 x its width with the emblem, 0.95 x without.
+	var w := minf(vs.x * 0.8, vs.y * 0.9 / (1.3 if tall else 0.95))
+	var gap := int(w * 0.035)
+	var col := VBoxContainer.new()
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", gap)
+	s.add_child(col)
+	if tall:
+		var emblem := TextureRect.new()
+		emblem.texture = load("res://assets/ui/logo-emblem.png")
+		emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		emblem.custom_minimum_size = Vector2(w * 0.32, w * 0.32)
+		emblem.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		col.add_child(emblem)
+	var word := UI.gradient_title("BOMBER FAN", int(w * 0.14), Color(1.0, 0.96, 0.55), Color(1.0, 0.42, 0.08), maxi(11, int(w * 0.016)))
+	word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(word)
+	var spacer := Control.new()
+	spacer.custom_minimum_size = Vector2(0, gap)
+	col.add_child(spacer)
+	var items: Array = [["PLAY", UI.PINK, func(): show_screen("select")],
+		["OPTIONS", UI.CYAN, func(): show_screen("options")],
+		["HOW TO PLAY", UI.ORANGE, func(): show_screen("howto")]]
+	var first: Button = null
+	var i := 0
+	for it in items:
+		var b := UI.button(it[0], it[1], Vector2(w, w * 0.17), int(w * 0.075))
+		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		b.pressed.connect(it[2])
+		col.add_child(b)
+		if first == null:
+			first = b
+		b.modulate.a = 0.0
+		var tw := b.create_tween()
+		tw.tween_interval(0.08 + i * 0.07)
+		tw.tween_property(b, "modulate:a", 1.0, 0.15)
+		i += 1
+	first.call_deferred("grab_focus")
+	var summary := UI.label("%s  ·  %s  ·  FIRST TO %d" % [Settings.arena_name(Settings.arena).to_upper(),
+		Settings.difficulty.to_upper(), Settings.wins], UI.PIXEL, maxi(12, int(w * 0.024)), Color(1, 1, 1, 0.75), 4)
+	summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(summary)
+	# Centre the column on screen: anchored at the middle, growing both ways.
+	col.anchor_left = 0.5
+	col.anchor_right = 0.5
+	col.anchor_top = 0.5
+	col.anchor_bottom = 0.5
+	col.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	col.grow_vertical = Control.GROW_DIRECTION_BOTH
+	col.offset_left = 0
+	col.offset_right = 0
+	col.offset_top = 0
+	col.offset_bottom = 0
 
 
 # ---- Options -------------------------------------------------------------------------

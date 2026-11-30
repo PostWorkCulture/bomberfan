@@ -275,10 +275,13 @@ var _main_shape := ""   # "wide", "tall" or "flat": rebuild the main menu when i
 
 
 func _on_resize() -> void:
-	if _screen != "main" or _busy:
+	if _busy:
 		return
-	if _menu_shape() != _main_shape:
+	if _screen == "main" and _menu_shape() != _main_shape:
 		show_screen("main")
+	elif _screen == "select" and not _sel_locked and _menu_shape() != _sel_shape:
+		_sel_keep = _sel_i
+		show_screen("select")
 
 
 func _menu_shape() -> String:
@@ -656,35 +659,62 @@ func _build_select(s: Control) -> void:
 	for k in roster.size():
 		if roster[k]["id"] == Settings.fighter:
 			_sel_i = k
+	if _sel_keep >= 0:   # rebuilt after the phone turned: keep the hovered fighter
+		_sel_i = _sel_keep
+		_sel_keep = -1
 	var col0: Color = roster[_sel_i]["color"]
 	_sel_back = UI.backdrop(col0, 1.0)
 	s.add_child(_sel_back)
-	var title := UI.gradient_title("SELECT YOUR FIGHTER", 64)
+	# Everything else is laid out on a fixed design canvas. On a computer that
+	# is the screen itself; on phones it is a stage scaled to fit the screen
+	# and centred, and an upright phone gets a tall stacked arrangement
+	# (Pete, 2026-11-30: the select screen was tiny and stuck at the top).
+	_sel_shape = _menu_shape()
+	var tall := _sel_shape == "tall"
+	var st: Control = s
+	if _sel_shape != "wide":
+		st = Control.new()
+		st.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var design := TALL_SELECT if tall else Vector2(1280, 720)
+		st.size = design
+		var vs := get_viewport().get_visible_rect().size
+		var k := minf(vs.x / design.x, vs.y / design.y)
+		st.scale = Vector2(k, k)
+		st.position = (vs - design * k) * 0.5
+		s.add_child(st)
+	var title := UI.gradient_title("SELECT YOUR FIGHTER", 58 if tall else 64)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	title.position = Vector2(-460, 14)
-	title.size = Vector2(920, 80)
-	s.add_child(title)
-	var one := PanelContainer.new()
-	var osb := UI.box(UI.PINK, 8, Color(1, 1, 1), 3, -0.2)
-	osb.content_margin_top = 6
-	osb.content_margin_bottom = 6
-	one.add_theme_stylebox_override("panel", osb)
-	one.add_child(UI.label("1P", UI.PIXEL, 22, Color(1, 1, 1), 6))
-	one.position = Vector2(34, 30)
-	s.add_child(one)
+	if tall:
+		title.position = Vector2(0, 18)
+		title.size = Vector2(TALL_SELECT.x, 76)
+	else:
+		title.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+		title.position = Vector2(-460, 14)
+		title.size = Vector2(920, 80)
+	st.add_child(title)
+	if not tall:
+		var one := PanelContainer.new()
+		var osb := UI.box(UI.PINK, 8, Color(1, 1, 1), 3, -0.2)
+		osb.content_margin_top = 6
+		osb.content_margin_bottom = 6
+		one.add_theme_stylebox_override("panel", osb)
+		one.add_child(UI.label("1P", UI.PIXEL, 22, Color(1, 1, 1), 6))
+		one.position = Vector2(34, 30)
+		st.add_child(one)
 
-	# Left: the hovered fighter on a turntable in front of a light burst
+	# The hovered fighter on a turntable in front of a light burst (left on a
+	# wide screen, under the title on an upright phone)
+	var show_at := Vector2(100, 96) if tall else Vector2(60, 96)
 	_sel_burst = UI.burst(col0, 18.0)
-	_sel_burst.position = Vector2(20, 60)
+	_sel_burst.position = show_at + Vector2(-40, -36)
 	_sel_burst.size = Vector2(600, 600)
-	s.add_child(_sel_burst)
+	st.add_child(_sel_burst)
 	var svc := SubViewportContainer.new()
 	svc.stretch = true
-	svc.position = Vector2(60, 96)
+	svc.position = show_at
 	svc.size = Vector2(520, 470)
 	svc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	s.add_child(svc)
+	st.add_child(svc)
 	_sel_vp = SubViewport.new()
 	_sel_vp.own_world_3d = true
 	_sel_vp.transparent_bg = true
@@ -725,34 +755,37 @@ func _build_select(s: Control) -> void:
 	psb.content_margin_top = 0
 	psb.content_margin_bottom = 2
 	_sel_plate.add_theme_stylebox_override("panel", psb)
-	_sel_plate.position = Vector2(80, 548)
+	_sel_plate.position = show_at + Vector2(20, 452)
 	_sel_plate.custom_minimum_size = Vector2(480, 0)
-	s.add_child(_sel_plate)
+	st.add_child(_sel_plate)
 	_sel_name = UI.label("", UI.TITLE, 62, Color(1, 1, 1), 12, Color(0.05, 0.02, 0.1), Vector2(0, 5))
 	_sel_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_sel_plate.add_child(_sel_name)
 	_sel_blurb = UI.label("", UI.UI, 22, Color(1, 1, 1, 0.95), 6)
 	_sel_blurb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_sel_blurb.position = Vector2(80, 640)
-	_sel_blurb.size = Vector2(480, 30)
-	s.add_child(_sel_blurb)
+	_sel_blurb.position = show_at + Vector2(-20 if tall else 20, 544)
+	_sel_blurb.size = Vector2(560 if tall else 480, 30)
+	st.add_child(_sel_blurb)
 	_sel_ready = UI.gradient_title("READY!", 110, Color(1, 1, 1), Color(1.0, 0.85, 0.3), 16)
 	_sel_ready.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_sel_ready.position = Vector2(60, 230)
+	_sel_ready.position = show_at + Vector2(0, 134)
 	_sel_ready.size = Vector2(520, 130)
 	_sel_ready.pivot_offset = Vector2(260, 65)
 	_sel_ready.visible = false
-	s.add_child(_sel_ready)
+	st.add_child(_sel_ready)
 
-	# Right: the 3x3 grid
+	# The 3x3 grid: right on a wide screen; on an upright phone, bigger tiles
+	# under the fighter
+	var ts := 204.0 if tall else 150.0
+	var gap := 18 if tall else 16
 	var grid := GridContainer.new()
 	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 16)
-	grid.add_theme_constant_override("v_separation", 16)
-	grid.position = Vector2(700, 110)
-	s.add_child(grid)
+	grid.add_theme_constant_override("h_separation", gap)
+	grid.add_theme_constant_override("v_separation", gap)
+	grid.position = Vector2((TALL_SELECT.x - (ts * 3 + gap * 2)) * 0.5, 700) if tall else Vector2(700, 110)
+	st.add_child(grid)
 	for k in roster.size():
-		var tile := _make_tile(s, roster[k], k)
+		var tile := _make_tile(s, roster[k], k, ts)
 		grid.add_child(tile)
 		_sel_tiles.append(tile)
 		tile.modulate.a = 0.0
@@ -763,14 +796,14 @@ func _build_select(s: Control) -> void:
 		tw.tween_property(tile, "modulate:a", 1.0, 0.15)
 		tw.tween_property(tile, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	var btns := HBoxContainer.new()
-	btns.position = Vector2(712, 640)
-	btns.add_theme_constant_override("separation", 18)
-	s.add_child(btns)
-	var back := UI.button("BACK", UI.PURPLE, Vector2(160, 52), 24)
+	btns.position = Vector2(40, 1390) if tall else Vector2(712, 640)
+	btns.add_theme_constant_override("separation", 24 if tall else 18)
+	st.add_child(btns)
+	var back := UI.button("BACK", UI.PURPLE, Vector2(220, 96) if tall else Vector2(160, 52), 34 if tall else 24)
 	back.focus_mode = Control.FOCUS_NONE
 	back.pressed.connect(func(): if not _sel_locked: show_screen("main"))
 	btns.add_child(back)
-	_fight_btn = UI.button("FIGHT!", UI.LIME, Vector2(300, 52), 28)
+	_fight_btn = UI.button("FIGHT!", UI.LIME, Vector2(396, 96) if tall else Vector2(300, 52), 42 if tall else 28)
 	_fight_btn.focus_mode = Control.FOCUS_NONE
 	_fight_btn.add_theme_color_override("font_outline_color", Color(0.05, 0.25, 0.05))
 	_fight_btn.pressed.connect(_lock_in)
@@ -778,19 +811,26 @@ func _build_select(s: Control) -> void:
 	var pulse := _fight_btn.create_tween().set_loops()
 	pulse.tween_property(_fight_btn, "modulate", Color(1.25, 1.25, 1.25), 0.45)
 	pulse.tween_property(_fight_btn, "modulate", Color(1, 1, 1), 0.45)
-	var hint := UI.label("ARROWS  CHOOSE    ENTER / A  FIGHT", UI.PIXEL, 11, Color(1, 1, 1, 0.7), 4)
-	hint.position = Vector2(700, 606)
-	hint.size = Vector2(500, 20)
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	s.add_child(hint)
+	if not tall and not DisplayServer.is_touchscreen_available():   # keyboard hint; phones just tap
+		var hint := UI.label("ARROWS  CHOOSE    ENTER / A  FIGHT", UI.PIXEL, 11, Color(1, 1, 1, 0.7), 4)
+		hint.position = Vector2(700, 606)
+		hint.size = Vector2(500, 20)
+		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		st.add_child(hint)
 	_hover(_sel_i, true)
 
 
-func _make_tile(s: Control, info: Dictionary, k: int) -> Control:
+## The upright-phone select screen's design canvas, scaled to fit the screen.
+const TALL_SELECT := Vector2(720, 1500)
+var _sel_shape := ""
+var _sel_keep := -1
+
+
+func _make_tile(s: Control, info: Dictionary, k: int, ts := 150.0) -> Control:
 	var col: Color = info["color"]
 	var tile := Control.new()
-	tile.custom_minimum_size = Vector2(150, 150)
-	tile.pivot_offset = Vector2(75, 75)
+	tile.custom_minimum_size = Vector2(ts, ts)
+	tile.pivot_offset = Vector2(ts, ts) * 0.5
 	tile.mouse_filter = Control.MOUSE_FILTER_STOP
 	var glow := Panel.new()
 	glow.name = "Glow"
@@ -811,28 +851,29 @@ func _make_tile(s: Control, info: Dictionary, k: int) -> Control:
 	tile.add_child(bg)
 	var shine := ColorRect.new()
 	shine.color = Color(col.r, col.g, col.b, 0.35)
-	shine.position = Vector2(0, 75)
-	shine.size = Vector2(150, 75)
+	var u := ts / 150.0   # the tile was designed at 150 px; bigger tiles scale it
+	shine.position = Vector2(0, ts * 0.5)
+	shine.size = Vector2(ts, ts * 0.5)
 	shine.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bg.add_child(shine)
 	var pic := TextureRect.new()
-	pic.texture = UI.portrait(s, info["id"], col, 192)
+	pic.texture = UI.portrait(s, info["id"], col, int(192 * u))
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	UI.full_rect(pic)
-	pic.offset_bottom = -22
+	pic.offset_bottom = -22 * u
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bg.add_child(pic)
 	var strip := ColorRect.new()
 	strip.color = col.darkened(0.55)
-	strip.position = Vector2(0, 124)
-	strip.size = Vector2(150, 26)
+	strip.position = Vector2(0, ts - 26 * u)
+	strip.size = Vector2(ts, 26 * u)
 	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bg.add_child(strip)
-	var nm := UI.label(String(info["name"]), UI.UI, 16, Color(1, 1, 1), 4)
+	var nm := UI.label(String(info["name"]), UI.UI, int(16 * u), Color(1, 1, 1), 4)
 	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	nm.position = Vector2(0, 125)
-	nm.size = Vector2(150, 24)
+	nm.position = Vector2(0, ts - 25 * u)
+	nm.size = Vector2(ts, 24 * u)
 	bg.add_child(nm)
 	var tag := PanelContainer.new()
 	tag.name = "Tag"

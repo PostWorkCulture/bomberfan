@@ -434,9 +434,12 @@ static func _factory(root: Node3D) -> void:
 	var hx := Cfg.COLS * 0.5
 	var hz := Cfg.ROWS * 0.5
 	var wall_x := hx + 5.2
+	# The far end wall. Landscape never sees past the pipes, but an upright
+	# phone (the camera fits the arena's width) sees about 28 m back.
+	var z_far := -24.5
 	var steel := Color("3a4048")
 	var ribs: Array = []
-	var z := -16.0
+	var z := z_far
 	while z <= 16.0:
 		for s in [-1.0, 1.0]:
 			ribs.append(Transform3D(Basis(), Vector3(s * wall_x, GROUND_Y + 2.2, z)))
@@ -446,8 +449,8 @@ static func _factory(root: Node3D) -> void:
 	root.add_child(Art.multimesh(rib, ribs))
 	for s in [-1.0, 1.0]:
 		var win := MeshInstance3D.new()
-		win.mesh = LA.build([[LA.box(Vector3(0.05, 0.7, 32.0)), LA.xf(Vector3.ZERO), LA.lit(Color("9fd0ff"))]], LA.vmat("hall_window", 0.3, 0.0, 0.0, 1.6))
-		win.position = Vector3(s * (wall_x - 0.1), GROUND_Y + 3.4, 0)
+		win.mesh = LA.build([[LA.box(Vector3(0.05, 0.7, 16.0 - z_far)), LA.xf(Vector3.ZERO), LA.lit(Color("9fd0ff"))]], LA.vmat("hall_window", 0.3, 0.0, 0.0, 1.6))
+		win.position = Vector3(s * (wall_x - 0.1), GROUND_Y + 3.4, (16.0 + z_far) * 0.5)
 		root.add_child(win)
 	# I-beam columns with yellow feet, every 3 m in front of each wall.
 	var beam := LA.build([
@@ -457,7 +460,7 @@ static func _factory(root: Node3D) -> void:
 		[LA.box(Vector3(0.46, 0.5, 0.42), 0.02), LA.xf(Vector3(0, 0.25, 0)), Color("d8a818")],
 	], LA.vmat("ibeam", 0.55, 0.35, 0.2))
 	var cols: Array = []
-	z = -15.0
+	z = z_far + 0.5
 	while z <= 15.0:
 		for s in [-1.0, 1.0]:
 			cols.append(Transform3D(Basis(), Vector3(s * (wall_x - 0.25), GROUND_Y, z)))
@@ -513,6 +516,129 @@ static func _factory(root: Node3D) -> void:
 	for s in [-1.0, 1.0]:
 		_mi(root, _plane(Vector2(Cfg.COLS + 2.2, 0.12)), Vector3(0, GROUND_Y + 0.005, s * (hz + 1.0)), line, Vector3.ZERO, Vector3.ONE, false)
 		_mi(root, _plane(Vector2(0.12, Cfg.ROWS + 2.1)), Vector3(s * (hx + 1.0), GROUND_Y + 0.005, 0), line, Vector3.ZERO, Vector3.ONE, false)
+	_factory_far(root, rib, wall_x, z_far, bay, line, crates)
+	_factory_near(root, line, crates)
+
+
+## The back of the hall, beyond the pipes. Only an upright phone sees it:
+## the end wall with a roller door, racks against it, a row of machines,
+## an assembly line and an overhead crane (2026-11-30, it was a bare floor).
+static func _factory_far(root: Node3D, rib: Mesh, wall_x: float, z_far: float, bay: Material, line: Material, crates: Array) -> void:
+	var hz := Cfg.ROWS * 0.5
+	# End wall: the side walls' ribbed steel, turned to face the arena.
+	var ribs: Array = []
+	var x := -wall_x
+	while x <= wall_x + 0.01:
+		ribs.append(Transform3D(Basis(Vector3.UP, -PI / 2.0), Vector3(x, GROUND_Y + 2.2, z_far)))
+		x += 0.45
+	root.add_child(Art.multimesh(rib, ribs))
+	var glass := LA.lit(Color("9fd0ff"))
+	var frame := Color("4a525c")
+	var door: Array = [
+		[LA.box(Vector3(wall_x * 2.0, 0.7, 0.05)), LA.xf(Vector3(0, 3.4, 0.16)), glass],
+		[LA.box(Vector3(5.0, 3.3, 0.08)), LA.xf(Vector3(0, 1.65, 0.16)), Color("2c3138")],
+		[LA.box(Vector3(0.3, 3.6, 0.24)), LA.xf(Vector3(-2.65, 1.8, 0.2)), frame],
+		[LA.box(Vector3(0.3, 3.6, 0.24)), LA.xf(Vector3(2.65, 1.8, 0.2)), frame],
+		[LA.box(Vector3(5.6, 0.4, 0.3)), LA.xf(Vector3(0, 3.55, 0.22)), frame],
+		[LA.box(Vector3(1.0, 0.3, 0.05)), LA.xf(Vector3(0, 4.05, 0.3)), LA.lit(Color("3df2a0"))],
+		[LA.box(Vector3(0.3, 0.16, 0.12)), LA.xf(Vector3(-2.2, 3.15, 0.36)), LA.lit(Color("ffb020"))],
+		[LA.box(Vector3(0.3, 0.16, 0.12)), LA.xf(Vector3(2.2, 3.15, 0.36)), LA.lit(Color("ffb020"))],
+	]
+	for k in 14:
+		door.append([LA.box(Vector3(4.9, 0.05, 0.04)), LA.xf(Vector3(0, 0.2 + k * 0.22, 0.21)), Color("3c424a")])
+	_mi(root, LA.build(door, LA.vmat("hall_door", 0.55, 0.3, 0.2, 1.6)), Vector3(0, GROUND_Y, z_far))
+	# Pallet racks along the end wall, either side of the door.
+	var racks: Array = []
+	var stock: Array = []
+	x = -wall_x + 1.6
+	while x < wall_x - 1.0:
+		if absf(x) > 3.9:
+			racks.append(Transform3D(Basis(), Vector3(x, GROUND_Y, z_far + 0.9)))
+			for lvl in [0.12, 1.32]:
+				stock.append(Transform3D(Basis(), Vector3(x - 0.5, GROUND_Y + lvl, z_far + 0.9)))
+				stock.append(Transform3D(Basis(), Vector3(x + 0.5, GROUND_Y + lvl, z_far + 0.9)))
+		x += 2.3
+	root.add_child(Art.multimesh(_cached("rack", _rack), racks))
+	root.add_child(Art.multimesh(crates[2], stock))
+	# A row of machines facing the arena, on a painted bay.
+	var mz := -hz - 8.5
+	var mxs: Array = [[], [], []]
+	var i := 0
+	x = -10.35
+	while x <= 10.4:
+		mxs[i % 3].append(Transform3D(Basis(), Vector3(x, GROUND_Y, mz)))
+		i += 1
+		x += 2.3
+	for v in 3:
+		_mm_fixed(root, _cached("machine%d" % v, func(): return _machine_v(v)), mxs[v])
+	_mi(root, _plane(Vector2(23.0, 2.2)), Vector3(0, GROUND_Y + 0.004, mz), bay, Vector3.ZERO, Vector3.ONE, false)
+	for e in [-1.0, 1.0]:
+		_mi(root, _plane(Vector2(23.0, 0.1)), Vector3(0, GROUND_Y + 0.006, mz + e * 1.1), line, Vector3.ZERO, Vector3.ONE, false)
+	# The assembly line between the pipes and the machines, boxes on the belt.
+	var cz := -hz - 4.8
+	var belt: Array = [
+		[LA.box(Vector3(21.0, 0.5, 0.9)), LA.xf(Vector3(0, 0.3, 0)), Color("3a4048")],
+		[LA.box(Vector3(21.0, 0.04, 0.74)), LA.xf(Vector3(0, 0.57, 0)), Color("1a1d22")],
+		[LA.box(Vector3(21.0, 0.08, 0.06)), LA.xf(Vector3(0, 0.6, -0.44)), LA.metal(Color("9aa2ac"))],
+		[LA.box(Vector3(21.0, 0.08, 0.06)), LA.xf(Vector3(0, 0.6, 0.44)), LA.metal(Color("9aa2ac"))],
+	]
+	for e in [-1.0, 1.0]:
+		belt.append([LA.box(Vector3(0.6, 1.0, 1.0), 0.04), LA.xf(Vector3(e * 10.8, 0.5, 0)), Color("4c5562")])
+		belt.append([LA.box(Vector3(0.2, 0.14, 0.05)), LA.xf(Vector3(e * 10.8, 0.8, 0.52)), LA.lit(Color("3df2a0"))])
+	_mi(root, LA.build(belt, LA.vmat("assembly", 0.6, 0.3, 0.2)), Vector3(0, GROUND_Y, cz))
+	var boxes: Array = []
+	x = -9.6
+	while x < 9.8:
+		boxes.append(Transform3D(Basis().scaled(Vector3.ONE * 0.55), Vector3(x, GROUND_Y + 0.59, cz)))
+		x += 1.9
+	root.add_child(Art.multimesh(crates[0], boxes))
+	# An overhead crane over the back half: a yellow girder across the hall
+	# with a trolley and a hook hanging over the machines.
+	var cy := 4.6
+	var crane: Array = [
+		[LA.box(Vector3(wall_x * 2.0 - 0.6, 0.36, 0.42)), LA.xf(Vector3(0, cy, 0)), Color("d8a818")],
+		[LA.box(Vector3(wall_x * 2.0 - 0.6, 0.06, 0.5)), LA.xf(Vector3(0, cy + 0.21, 0)), Color("b88c10")],
+		[LA.box(Vector3(0.9, 0.4, 0.7), 0.04), LA.xf(Vector3(-3.0, cy - 0.32, 0)), Color("4c5562")],
+		[LA.cyl(0.025, 0.025, 2.0, 6), LA.xf(Vector3(-3.0, cy - 1.5, 0)), LA.metal(Color("9aa2ac"))],
+		[LA.box(Vector3(0.36, 0.3, 0.3), 0.03), LA.xf(Vector3(-3.0, cy - 2.6, 0)), Color("d8a818")],
+	]
+	_mi(root, LA.build(crane, LA.vmat("crane", 0.55, 0.3, 0.2)), Vector3(0, GROUND_Y, mz - 1.6))
+	# Walkways: across in front of the machines, and an aisle to the door.
+	_mi(root, _plane(Vector2(23.0, 0.12)), Vector3(0, GROUND_Y + 0.005, cz + 1.2), line, Vector3.ZERO, Vector3.ONE, false)
+	for e in [-1.0, 1.0]:
+		var a0 := mz + 1.4
+		var a1 := z_far + 1.5
+		_mi(root, _plane(Vector2(0.12, a0 - a1)), Vector3(e * 3.2, GROUND_Y + 0.005, (a0 + a1) * 0.5), line, Vector3.ZERO, Vector3.ONE, false)
+
+
+## The near side, below the arena on an upright phone: a loading bay with
+## pallets and drums. Kept under 1.4 m so nothing covers the near wall row.
+static func _factory_near(root: Node3D, line: Material, crates: Array) -> void:
+	var hz := Cfg.ROWS * 0.5
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color(0.14, 0.15, 0.17)
+	dark.roughness = 0.8
+	var z0 := hz + 2.6
+	_mi(root, _plane(Vector2(Cfg.COLS + 2.0, 0.12)), Vector3(0, GROUND_Y + 0.005, z0), line, Vector3.ZERO, Vector3.ONE, false)
+	_mi(root, _plane(Vector2(Cfg.COLS + 2.0, 9.0)), Vector3(0, GROUND_Y + 0.003, z0 + 4.6), dark, Vector3.ZERO, Vector3.ONE, false)
+	# Bay markings: short lines marking the pallet spaces.
+	for bx in [-7.0, -4.6, -2.2, 2.2, 4.6, 7.0]:
+		_mi(root, _plane(Vector2(0.1, 2.0)), Vector3(bx, GROUND_Y + 0.006, z0 + 1.6), line, Vector3.ZERO, Vector3.ONE, false)
+	var r := RandomNumberGenerator.new()
+	r.seed = 77
+	var pallets: Array = []
+	var drums: Array = []
+	for row in [z0 + 1.6, z0 + 4.4]:
+		for px in [-5.8, -3.4, 3.4, 5.8]:
+			if r.randf() < 0.22:
+				continue
+			var b := Basis(Vector3.UP, r.randi_range(0, 3) * PI / 2.0)
+			if r.randf() < 0.35:
+				drums.append(Transform3D(b, Vector3(px, GROUND_Y, row)))
+			else:
+				pallets.append(Transform3D(b, Vector3(px, GROUND_Y, row)))
+	root.add_child(Art.multimesh(crates[0], pallets))
+	root.add_child(Art.multimesh(crates[1], drums))
 
 
 static func _mm_fixed(root: Node3D, mesh: Mesh, xs: Array) -> void:

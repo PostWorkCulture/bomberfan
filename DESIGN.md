@@ -189,8 +189,18 @@ Newest first. One dated heading per day; bullets say what changed, why, and wher
   - **Touch controls:** thumbstick and BOMB scale with the screen's short side.
   - **Touch pause button:** moves to the bottom centre when upright.
   - All of it follows the phone when it's turned. Checked at 390×844 (Forest, Factory, pause) and 1280×720 (unchanged).
-  - **Known look issue:** upright on Factory, the hall floor beyond the far wall is a plain dark band. The scenery was only built for what the landscape camera sees.
+  - **Known look issue:** upright on Factory, the hall floor beyond the far wall is a plain dark band. The scenery was only built for what the landscape camera sees. (Fixed the same day, see below.)
   - Files: `game.gd` (`_fit_camera`), `hud.gd`, `match_menu.gd`, `touch_controls.gd`, `ui_kit.gd`.
+- **Factory hall finished for upright phones** (Pete: fix the Factory backdrop). An upright phone sees about 28 m behind the arena and 10 m in front of it; landscape stops at the pipes. Added beyond the pipes:
+  - the side walls carried on to a far end wall (z −24.5): the same ribbed steel, a lit window strip and a roller door with amber lamps and a green sign;
+  - pallet racks along it either side of the door, stocked with banded crates;
+  - a row of ten machines facing the arena on a painted bay;
+  - an assembly line with boxes on the belt;
+  - a yellow overhead crane;
+  - walkway lines and an aisle to the door.
+
+  Below the arena there is now a loading bay: a dark painted area with marked pallet spaces and a few pallets and drums. Everything there is under 1.4 m, so nothing covers the near wall row. No black-and-yellow stripes were used, as those are kept for danger. Landscape (1280×720) looks the same as before. Upright draw calls went from 252 to 288, still inside the AAA review's 259–319 range. File: `level_scenery.gd` (`_factory`, `_factory_far`, `_factory_near`).
+  - **Same gap elsewhere:** upright, the ground below the arena is still bare on Forest and Haunted House. Beach is fine because the sea fills it.
 
 ### 2026-11-28
 - **Snap recoloured white → magenta** (`Color(1.0, 0.24, 0.86)`, a camera's record light). Pete chose this over a dark outline or changing the pale bombs. Why: AAA review round 12 noted that Snap's white body was close to white bombs on Factory. On the dark arenas the outline and rim fill take the HUD colour, so Snap and the pale bombs were the two whitest things on the board. Lime was ruled out because Forest counts as a dark arena and the line would vanish on the grass. Checked on Factory and Haunted House with Gumball and Arcade in the cast: Snap no longer reads as a bomb. Snap and Gumball are now both in the pink family, but their shapes differ (box vs sphere); watch this in play. File: `godot/scripts/game.gd` (`ROSTER`).

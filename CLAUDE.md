@@ -1,5 +1,7 @@
 # CLAUDE.md — Bomber Fan
 
+**This repo is public.** Never write the owner's name, email address or PC folder paths in any file, file name or commit message. Say "the owner", or just state the decision and its date.
+
 Read this file and `DESIGN.md` before making any change. They are the single source of truth for this project and exist to stop drift between sessions, tools and machines.
 
 ## What this project is
